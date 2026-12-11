@@ -1,6 +1,6 @@
 {
   "source": "code-archive",
-  "artifact": "project-migration-studio-main.zip",
+  "artifact": "project-migration-hub-main.zip",
   "capabilities": [
     {
       "capability": "code",
@@ -11,7 +11,7 @@
     },
     {
       "capability": "schema",
-      "source": "8 SQL migrations (0000-0007) applied to new Lovable Cloud",
+      "source": "11 SQL migrations (0000-0010) applied to new Lovable Cloud",
       "outcome": "migrate",
       "status": "verified",
       "next_action": "None"
@@ -42,7 +42,7 @@
       "source": "Storage buckets avatars, reel-media; no file bytes in archive",
       "outcome": "migrate",
       "status": "pending",
-      "next_action": "Private buckets avatars, reel-media, reels, posts created. Request existing media files"
+      "next_action": "Private buckets avatars, reel-media, reels, posts created; request existing media files"
     },
     {
       "capability": "external_providers",

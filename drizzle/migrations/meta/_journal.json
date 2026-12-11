@@ -78,6 +78,13 @@
       "when": 1796431592690,
       "tag": "0010_post_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796998800176,
+      "tag": "0011_apply_imported_schema",
+      "breakpoints": true
     }
   ]
 }
