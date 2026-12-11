@@ -24,3 +24,8 @@
 - [x] Search history saves only full searches/tapped results; Trending shows real first frames + play counts.
 - [x] Daily aura title/palette shift, countdown, account-saved 🔥 streak, Campus Mood answer, send challenge to DM.
 - [x] Sponsored vibes in feed (every 6th post) from admin-managed sponsored_vibes rows.
+
+# Current Settings and Creator repair
+- [ ] USD-only Creator Dashboard with two-decimal amounts and safe treatment of historical currencies.
+- [ ] Opaque Settings and child sheets without underlying page bleed-through.
+- [ ] Reduce repeated Creator loading and Settings off-screen rendering; verify in both themes.

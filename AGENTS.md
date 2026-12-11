@@ -45,3 +45,6 @@ use the editor.
 - Per-person chat state (mute/pin/archive/delete) lives in `chat_preferences`; delete sets `cleared_at` instead of leaving the chat. Why: others keep the chat and new messages can still arrive.
 - Text messages and Reel attachments use MessageActionTrigger for tap/500ms-hold/context-menu actions; Reel playback has a separate link. Why: attachment actions stay consistent without hijacking Play.
 - Page headers, bottom navigation and full-screen backdrops reuse the body's viewport-fixed --app-background through app-chrome or equivalent; searches and surfaces use neon-search/glass-surface tokens. Why: a single page plane prevents page-specific color strips while preserving clear video playback.
+
+- Creator summaries use the authenticated USD aggregate RPC and account-scoped short-lived query cache; never sum mixed currencies or fetch the entire earnings ledger, to preserve accounting accuracy and bounded transfers.
+- Settings and their child sheets use opaque vz-modal-backdrop/vz-modal-surface styles; preserve theme text tokens while preventing underlying page bleed-through.

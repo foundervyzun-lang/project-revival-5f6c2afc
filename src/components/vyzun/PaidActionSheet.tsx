@@ -15,7 +15,7 @@ export function PaidActionSheet({ action, onClose }: { action: PaidAction | null
   if (!action) return null;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end bg-background/70"
+      className="fixed inset-0 z-[70] flex items-end vz-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={action.title}
@@ -23,7 +23,7 @@ export function PaidActionSheet({ action, onClose }: { action: PaidAction | null
     >
       <div
         onClick={(e) => e.stopPropagation()}
-         className="glass-card mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-b-none p-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] animate-in slide-in-from-bottom"
+         className="glass-card vz-modal-surface mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-b-none p-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] animate-in slide-in-from-bottom"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

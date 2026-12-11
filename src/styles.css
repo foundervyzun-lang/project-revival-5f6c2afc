@@ -936,3 +936,10 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
   -webkit-touch-callout: none;
 }
 .theme-light .rv-tabs { background: rgba(255, 255, 255, 0.9); }
+
+/* Settings and their child sheets conceal the page without costly backdrop blur. */
+.vz-modal-backdrop { background: var(--background); overscroll-behavior: none; }
+.glass-card.vz-modal-surface { background-color: var(--card); background-image: none; overscroll-behavior: contain; }
+body:has(.vz-modal-backdrop) { overflow-y: hidden; }
+body:has(.vz-modal-backdrop) nav[aria-label="Primary"] { display: none; }
+.vz-settings-modal section { content-visibility: auto; contain-intrinsic-size: auto 76px; }

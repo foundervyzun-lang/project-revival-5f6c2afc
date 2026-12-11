@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { creatorUsdSummarySchema, usdPayouts } from "./creator-money";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -109,11 +110,8 @@ export const getCreatorSummary = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
 
-    const [{ data: earnings, error: earningsError }, { data: payouts, error: payoutsError }, { data: creator, error: creatorError }] = await Promise.all([
-      supabase
-        .from("creator_earnings")
-        .select("source, state, net_amount, currency, created_at")
-        .eq("user_id", userId),
+    const [{ data: summary, error: earningsError }, { data: payouts, error: payoutsError }, { data: creator, error: creatorError }] = await Promise.all([
+      supabase.rpc("creator_usd_summary"),
       supabase
         .from("creator_payouts")
         .select("id, amount, currency, state, requested_at, settled_at, failure_reason")
@@ -128,32 +126,19 @@ export const getCreatorSummary = createServerFn({ method: "GET" })
     ]);
 
     if (earningsError || payoutsError || creatorError) throw new Error("Creator accounting is unavailable.");
-    const rows = earnings ?? [];
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-
-    const sum = (fn: (r: (typeof rows)[number]) => boolean) =>
-      rows.filter(fn).reduce((t, r) => t + Number(r.net_amount ?? 0), 0);
-
-    const bySource: Record<string, number> = {};
-    for (const r of rows) bySource[r.source] = (bySource[r.source] ?? 0) + Number(r.net_amount ?? 0);
+    const accounting = creatorUsdSummarySchema.parse(summary);
+    const dollarPayouts = usdPayouts(payouts ?? []);
 
     return {
-      currency: creator?.payout_currency ?? rows[0]?.currency ?? null,
+      currency: accounting.currency,
+      nonUsdCount: accounting.nonUsdCount + (payouts?.length ?? 0) - dollarPayouts.length,
       monetizationEnabled: creator?.is_monetization_enabled ?? false,
       eligibilityState: creator?.eligibility_state ?? "not_applied",
       payoutMethodState: creator?.payout_method_state ?? "not_configured",
       taxStatus: creator?.tax_status ?? "not_provided",
-      totals: {
-        total: sum(() => true),
-        thisMonth: sum((r) => new Date(r.created_at) >= monthStart),
-        pending: sum((r) => r.state === "pending"),
-        available: sum((r) => r.state === "available"),
-        paid: sum((r) => r.state === "paid"),
-      },
-      bySource,
-      payouts: payouts ?? [],
+      totals: accounting.totals,
+      bySource: accounting.bySource,
+      payouts: dollarPayouts,
     };
   });
 
