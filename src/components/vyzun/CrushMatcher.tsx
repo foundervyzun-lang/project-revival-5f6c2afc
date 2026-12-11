@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HeartHandshake, Lock } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
+import { useVyzun } from "@/lib/vyzun-store";
 import { useVyzunSession } from "@/hooks/use-vyzun-session";
 import { PaidActionSheet, type PaidAction } from "@/components/vyzun/PaidActionSheet";
 
@@ -10,6 +11,7 @@ import { PaidActionSheet, type PaidAction } from "@/components/vyzun/PaidActionS
  * carries only two controls: sign-in and the paid reveal.
  */
 export function CrushMatcher() {
+  const { state } = useVyzun();
   const { isAuthenticated } = useVyzunSession();
   const [paid, setPaid] = useState<PaidAction | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -27,6 +29,8 @@ export function CrushMatcher() {
       setSigningIn(false);
     }
   }
+
+  if (!state.settings.crushMatcher) return null;
 
   return (
     <section className="glass-card mt-8 p-5">

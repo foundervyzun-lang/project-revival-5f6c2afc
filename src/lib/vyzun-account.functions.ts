@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { preferencesSchema } from "./settings-preferences";
+import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -49,7 +51,7 @@ export const claimProfile = createServerFn({ method: "POST" })
         display_name: data.displayName || data.username,
         ...(data.language ? { language: data.language } : {}),
         ...(data.countryCode ? { country_code: data.countryCode.toUpperCase() } : {}),
-        ...(data.currency ? { currency: data.currency.toUpperCase() } : {}),
+        currency: "USD",
         ...(data.timezone ? { timezone: data.timezone } : {}),
       })
       .eq("id", userId);
@@ -60,47 +62,13 @@ export const claimProfile = createServerFn({ method: "POST" })
 
 export const savePreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        theme: z.enum(["dark-neon", "light-glass", "system"]).optional(),
-        app_language: z.string().max(10).optional(),
-        reduced_motion: z.boolean().optional(),
-        data_saver: z.boolean().optional(),
-        reel_autoplay: z.boolean().optional(),
-        video_quality: z.enum(["auto", "low", "medium", "high"]).optional(),
-        who_can_message: z.enum(["everyone", "vibers", "nobody"]).optional(),
-        who_can_call: z.enum(["everyone", "vibers", "nobody"]).optional(),
-        who_can_send_secrets: z.enum(["everyone", "vibers", "nobody"]).optional(),
-        searchable: z.boolean().optional(),
-        read_receipts: z.boolean().optional(),
-        push_enabled: z.boolean().optional(),
-      })
-      .parse(input),
-  )
+  .inputValidator((input: unknown) => preferencesSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const patch = {
-      ...(data.theme !== undefined ? { theme: data.theme } : {}),
-      ...(data.app_language !== undefined ? { app_language: data.app_language } : {}),
-      ...(data.reduced_motion !== undefined ? { reduced_motion: data.reduced_motion } : {}),
-      ...(data.data_saver !== undefined ? { data_saver: data.data_saver } : {}),
-      ...(data.reel_autoplay !== undefined ? { reel_autoplay: data.reel_autoplay } : {}),
-      ...(data.video_quality !== undefined ? { video_quality: data.video_quality } : {}),
-      ...(data.who_can_message !== undefined ? { who_can_message: data.who_can_message } : {}),
-      ...(data.who_can_call !== undefined ? { who_can_call: data.who_can_call } : {}),
-      ...(data.who_can_send_secrets !== undefined
-        ? { who_can_send_secrets: data.who_can_send_secrets }
-        : {}),
-      ...(data.searchable !== undefined ? { searchable: data.searchable } : {}),
-      ...(data.read_receipts !== undefined ? { read_receipts: data.read_receipts } : {}),
-      ...(data.push_enabled !== undefined ? { push_enabled: data.push_enabled } : {}),
-    };
-    if (Object.keys(patch).length === 0) return { ok: true };
-    const { error } = await context.supabase
-      .from("user_preferences")
-      .update(patch)
-      .eq("user_id", context.userId);
-    return { ok: !error };
+    const patch = { user_id: context.userId, ...Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) } as Database["public"]["Tables"]["user_preferences"]["Insert"];
+    const { error } = await context.supabase.from("user_preferences")
+      .upsert({ ...patch, user_id: context.userId }, { onConflict: "user_id" });
+    if (error) throw new Error("Your account preferences could not be saved.");
+    return { ok: true };
   });
 
 /** Real-money creator summary. Amounts come only from the settled ledger. */
@@ -109,52 +77,15 @@ export const getCreatorSummary = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
 
-    const [{ data: earnings, error: earningsError }, { data: payouts, error: payoutsError }, { data: creator, error: creatorError }] = await Promise.all([
-      supabase
-        .from("creator_earnings")
-        .select("source, state, net_amount, currency, created_at")
-        .eq("user_id", userId),
-      supabase
-        .from("creator_payouts")
-        .select("id, amount, currency, state, requested_at, settled_at, failure_reason")
-        .eq("user_id", userId)
-        .order("requested_at", { ascending: false })
-        .limit(20),
-      supabase
-        .from("creator_profiles")
-        .select("is_monetization_enabled, eligibility_state, payout_currency, payout_method_state, tax_status")
-        .eq("user_id", userId)
-        .maybeSingle(),
+    const [{ data: summary, error: summaryError }, { data: payouts, error: payoutsError }, { data: creator, error: creatorError }] = await Promise.all([
+      supabase.rpc("creator_usd_summary"),
+      supabase.from("creator_payouts").select("id, amount, currency, state, requested_at, settled_at, failure_reason").eq("user_id", userId).eq("currency", "USD").order("requested_at", { ascending: false }).limit(20),
+      supabase.from("creator_profiles").select("is_monetization_enabled, eligibility_state, payout_currency, payout_method_state, tax_status").eq("user_id", userId).maybeSingle(),
     ]);
+    if (summaryError || payoutsError || creatorError) throw new Error("Creator accounting is unavailable.");
+    const parsed = z.object({ currency: z.literal("USD"), totals: z.object({ total: z.number(), thisMonth: z.number(), pending: z.number(), available: z.number(), paid: z.number() }), bySource: z.record(z.string(), z.number()), nonUsdCount: z.number() }).parse(summary);
+    return { ...parsed, monetizationEnabled: creator?.is_monetization_enabled ?? false, eligibilityState: creator?.eligibility_state ?? "not_applied", payoutMethodState: creator?.payout_method_state ?? "not_configured", taxStatus: creator?.tax_status ?? "not_provided", payouts: payouts ?? [] };
 
-    if (earningsError || payoutsError || creatorError) throw new Error("Creator accounting is unavailable.");
-    const rows = earnings ?? [];
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-
-    const sum = (fn: (r: (typeof rows)[number]) => boolean) =>
-      rows.filter(fn).reduce((t, r) => t + Number(r.net_amount ?? 0), 0);
-
-    const bySource: Record<string, number> = {};
-    for (const r of rows) bySource[r.source] = (bySource[r.source] ?? 0) + Number(r.net_amount ?? 0);
-
-    return {
-      currency: creator?.payout_currency ?? rows[0]?.currency ?? null,
-      monetizationEnabled: creator?.is_monetization_enabled ?? false,
-      eligibilityState: creator?.eligibility_state ?? "not_applied",
-      payoutMethodState: creator?.payout_method_state ?? "not_configured",
-      taxStatus: creator?.tax_status ?? "not_provided",
-      totals: {
-        total: sum(() => true),
-        thisMonth: sum((r) => new Date(r.created_at) >= monthStart),
-        pending: sum((r) => r.state === "pending"),
-        available: sum((r) => r.state === "available"),
-        paid: sum((r) => r.state === "paid"),
-      },
-      bySource,
-      payouts: payouts ?? [],
-    };
   });
 
 /**

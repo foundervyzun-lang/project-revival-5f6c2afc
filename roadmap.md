@@ -24,3 +24,11 @@
 - [x] Search history saves only full searches/tapped results; Trending shows real first frames + play counts.
 - [x] Daily aura title/palette shift, countdown, account-saved 🔥 streak, Campus Mood answer, send challenge to DM.
 - [x] Sponsored vibes in feed (every 6th post) from admin-managed sponsored_vibes rows.
+
+# Settings and USD polish
+- [ ] Opaque modal surfaces and responsive Settings.
+- [ ] USD prices, accurate creator accounting and global payout copy.
+- [ ] Persistent individual preferences with immediate feedback.
+- [ ] In-app legal sheets and report/verification requests.
+- [ ] Password, MFA, sessions, export and confirmed account actions.
+- [ ] Regression tests, browser verification and security review.
