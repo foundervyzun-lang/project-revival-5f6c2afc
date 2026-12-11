@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796177292217,
+      "tag": "0000_vyzun_core_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796177396389,
+      "tag": "0001_vyzun_creator_economy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796177442044,
+      "tag": "0002_vyzun_safety_privacy_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796177503322,
+      "tag": "0003_vyzun_live_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796177577395,
+      "tag": "0004_vyzun_safety_engagement_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796218535498,
+      "tag": "0005_production_feeds_media_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796218970955,
+      "tag": "0006_authoritative_scores_and_text_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796261048881,
+      "tag": "0007_private_chat_admission_and_feed_totals",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796431123269,
+      "tag": "0008_apply_repo_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796431495549,
+      "tag": "0009_hints_chat_prefs_sponsored_streaks",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796431592690,
+      "tag": "0010_post_comments",
+      "breakpoints": true
+    }
+  ]
+}
