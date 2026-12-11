@@ -5,14 +5,8 @@ import {
   useEffect,
   useMemo,
   useState,
-  useRef,
   type ReactNode,
 } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useVyzunSession } from "@/hooks/use-vyzun-session";
-import { fromPreferences } from "./settings-preferences";
-import { toast } from "sonner";
 import { isRtl, resolveLanguage, translate, type I18nKey } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ *
@@ -231,29 +225,6 @@ const VyzunContext = createContext<Ctx | null>(null);
 
 export function VyzunProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<VyzunState>(defaultState);
-  const { session, loading } = useVyzunSession();
-  const userId = session?.user.id;
-  const previousUser = useRef<string | undefined>(undefined);
-  const preferences = useQuery({
-    queryKey: ["account-preferences", userId], enabled: !!userId, staleTime: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("user_preferences").select("*").eq("user_id", userId ?? "").maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-  useEffect(() => {
-    if (loading || previousUser.current === userId) return;
-    const wasSignedIn = !!previousUser.current;
-    previousUser.current = userId;
-    setState(prev => wasSignedIn && !userId ? { ...defaultState(), hydrated: true, theme: prev.theme, language: prev.language } : { ...prev, settings: defaultSettings() });
-  }, [userId, loading]);
-  useEffect(() => {
-    const row = preferences.data;
-    if (!row || row.user_id !== userId) return;
-    setState(prev => ({ ...prev, settings: { ...prev.settings, ...fromPreferences(row) }, theme: row.theme === "light-glass" ? "light-glass" : "dark-neon", language: row.app_language }));
-  }, [preferences.data, userId]);
-  useEffect(() => { if (preferences.isError) toast.error("Account preferences could not load. Device choices remain available."); }, [preferences.isError]);
 
   useEffect(() => {
     let next: VyzunState = { ...defaultState(), hydrated: true, language: resolveLanguage(navigator.language) };
@@ -280,23 +251,19 @@ export function VyzunProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!state.hydrated || loading || session) return;
+    if (!state.hydrated) return;
     try {
       const { hydrated: _h, ...persist } = state;
       localStorage.setItem(KEY, JSON.stringify(persist));
     } catch {
       /* storage may be unavailable */
     }
-  }, [state, session, loading]);
+  }, [state]);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("theme-light", state.theme === "light-glass");
   }, [state.theme]);
-
-  useEffect(() => {
-    document.documentElement.dataset["vyzunReducedMotion"] = String(state.settings.reducedMotion);
-  }, [state.settings.reducedMotion]);
 
   useEffect(() => {
     const root = document.documentElement;

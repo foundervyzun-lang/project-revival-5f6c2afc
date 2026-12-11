@@ -1880,17 +1880,14 @@ export type Database = {
           contact_discovery: boolean
           content_languages: string[]
           created_at: string
-          crush_matcher: boolean
           currency_display: string | null
           data_saver: boolean
           email_enabled: boolean
           extras: NonNullable<Json>
           font_scale: number
-          haptics: boolean
           in_app_enabled: boolean
           muted_words: string[]
           neon_intensity: number
-          notification_preferences: NonNullable<Json>
           personalization: boolean
           push_enabled: boolean
           quiet_hours_end: number | null
@@ -1905,7 +1902,6 @@ export type Database = {
           theme: string
           translation_language: string | null
           typing_indicators: boolean
-          ui_sounds: boolean
           updated_at: string
           user_id: string
           video_quality: string
@@ -1924,17 +1920,14 @@ export type Database = {
           contact_discovery?: boolean
           content_languages?: string[]
           created_at?: string
-          crush_matcher?: boolean
           currency_display?: string | null
           data_saver?: boolean
           email_enabled?: boolean
           extras?: NonNullable<Json>
           font_scale?: number
-          haptics?: boolean
           in_app_enabled?: boolean
           muted_words?: string[]
           neon_intensity?: number
-          notification_preferences?: NonNullable<Json>
           personalization?: boolean
           push_enabled?: boolean
           quiet_hours_end?: number | null
@@ -1949,7 +1942,6 @@ export type Database = {
           theme?: string
           translation_language?: string | null
           typing_indicators?: boolean
-          ui_sounds?: boolean
           updated_at?: string
           user_id: string
           video_quality?: string
@@ -1967,17 +1959,14 @@ export type Database = {
           contact_discovery?: boolean
           content_languages?: string[]
           created_at?: string
-          crush_matcher?: boolean
           currency_display?: string | null
           data_saver?: boolean
           email_enabled?: boolean
           extras?: NonNullable<Json>
           font_scale?: number
-          haptics?: boolean
           in_app_enabled?: boolean
           muted_words?: string[]
           neon_intensity?: number
-          notification_preferences?: NonNullable<Json>
           personalization?: boolean
           push_enabled?: boolean
           quiet_hours_end?: number | null
@@ -1992,7 +1981,6 @@ export type Database = {
           theme?: string
           translation_language?: string | null
           typing_indicators?: boolean
-          ui_sounds?: boolean
           updated_at?: string
           user_id?: string
           video_quality?: string
@@ -2173,7 +2161,6 @@ export type Database = {
       can_read_secret_reply: { Args: { _message_id: string }; Returns: boolean }
       claim_rewarded_ad: { Args: { _view: string }; Returns: undefined }
       contains_blocked_words: { Args: { _text: string }; Returns: boolean }
-      creator_usd_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       feed_reaction_counts: {
         Args: { _post_ids: string[] }
         Returns: {

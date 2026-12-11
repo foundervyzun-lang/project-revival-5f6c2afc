@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera } from "lucide-react";
 import { localAvatar } from "@/lib/avatar";
 import { useAvatarUpload } from "@/hooks/use-avatar-upload";
@@ -50,14 +50,7 @@ import {
 import { myProfileKey, useVyzunSession } from "@/hooks/use-vyzun-session";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount, savePreferences } from "@/lib/vyzun-account.functions";
-import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { toPreferences, settingLabels, type PreferencesPatch } from "@/lib/settings-preferences";
-import { PRIME_PRICE_DESCRIPTION } from "@/lib/currency";
-import { SettingsActionSheet, type SettingsAction } from "./SettingsActionSheet";
-import { PolicySheet } from "./PolicySheet";
-import type { PolicyKind } from "@/lib/vyzun-policies";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { SUPPORT_EMAIL, inviteLink, supportMailto } from "@/lib/vyzun-links";
 
@@ -140,8 +133,8 @@ function Row({
       <span className="flex min-w-0 items-center gap-2">
         {icon && <span className="shrink-0 opacity-80">{icon}</span>}
         <span className="min-w-0">
-          <span className="block text-sm">{label}</span>
-          {hint && <span className="block text-[11px] text-muted-foreground">{hint}</span>}
+          <span className="block truncate text-sm">{label}</span>
+          {hint && <span className="block truncate text-[11px] text-muted-foreground">{hint}</span>}
         </span>
       </span>
       {right && <span className="shrink-0">{right}</span>}
@@ -240,11 +233,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
   const [query, setQuery] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [action, setAction] = useState<SettingsAction | null>(null);
-  const [policy, setPolicy] = useState<PolicyKind | null>(null);
-  const preferenceSave = useMutation({ mutationFn: useServerFn(savePreferences) });
-  const removeAccount = useMutation({ mutationFn: useServerFn(deleteMyAccount) });
-  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const navigate = useNavigate();
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState({
     displayName: state.profile.displayName,
@@ -320,45 +309,17 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
 
   const s = state.settings;
 
-  const syncPrefs = (data: PreferencesPatch) => {
-    if (!session) return;
-    const userId = session.user.id;
-    cache.setQueryData(["account-preferences", userId], (prev: Record<string, unknown> | undefined) => prev ? ({ ...prev, ...data }) : prev);
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
-      try {
-        await preferenceSave.mutateAsync({ data });
-
-      } catch {
-        toast.error("Changed on this device, but account save failed. Try changing it again.");
-        setNotice("Account save failed. Your device choice remains active; try again to sync it.");
-      }
-    });
-  };
-  const setSettings = (patch: Partial<VyzunSettings>) => {
+  const setSettings = (patch: Partial<VyzunSettings>) =>
     update((prev) => ({ settings: { ...prev.settings, ...patch } }));
-    syncPrefs(toPreferences(patch));
-    for (const [key, value] of Object.entries(patch)) {
-      const label = settingLabels[key as keyof typeof settingLabels] ?? key;
-      toast.success(`${label}: ${typeof value === "boolean" ? value ? "On" : "Off" : value}.`);
-    }
+
+  const setPush = (patch: Partial<VyzunSettings["push"]>) =>
+    update((prev) => ({ settings: { ...prev.settings, push: { ...prev.settings.push, ...patch } } }));
+
+  /** Local-first; mirrored to the account when signed in. */
+  const syncPrefs = (data: Record<string, unknown>) => {
+    if (!isAuthenticated) return;
+    void Promise.resolve(savePreferences({ data } as never)).catch(() => undefined);
   };
-  const setPush = (patch: Partial<VyzunSettings["push"]>) => {
-    const push = { ...s.push, ...patch };
-    update((prev) => ({ settings: { ...prev.settings, push } }));
-    syncPrefs(toPreferences({ push }));
-    toast.success("Notification preference updated.");
-  };
-  async function logout() {
-    await saveQueue.current;
-    await cache.cancelQueries();
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) throw new Error("Could not log out. Please try again.");
-    cache.clear(); setAction(null); onClose(); toast.success("Logged out of this device.");
-  }
-  async function resetDevice() {
-    if (session) await logout(); else { await cache.cancelQueries(); cache.clear(); }
-    reset(); setAction(null); onClose(); toast.success("Device reset. Onboarding restarted.");
-  }
 
   const langs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -373,7 +334,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
     label: string,
     hint: string,
     key: "whoCanSendSecrets" | "whoCanMessage" | "whoCanCall",
-    _prefKey: string,
+    prefKey: string,
   ) => (
     <div className="rounded-xl border border-glass-border p-3">
       <p className="text-sm">{label}</p>
@@ -383,7 +344,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
         options={AUDIENCES}
         onChange={(v) => {
           setSettings({ [key]: v } as Partial<VyzunSettings>);
-
+          syncPrefs({ [prefKey]: v });
         }}
       />
     </div>
@@ -392,10 +353,9 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
   return (
     <>
     {cropping && <AvatarCropper file={cropping} onCancel={() => setCropping(null)} onSave={f => { setCropping(null); void changeAvatar(f); }} />}
-    <Sheet open={open} onOpenChange={value => { if (!value) onClose(); }}>
-      <SheetContent side="bottom" className="modal-surface mx-auto max-h-[90dvh] w-full max-w-3xl overflow-y-auto overflow-x-hidden rounded-t-3xl p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-        <SheetTitle className="sr-only">Settings</SheetTitle><SheetDescription className="sr-only">Profile, privacy, experience, notifications and account actions.</SheetDescription>
-        <header className="flex items-center gap-3 pr-7">
+    <div className="fixed inset-0 z-50 flex items-end bg-background/80">
+      <div className="glass-card max-h-[85vh] w-full overflow-y-auto overflow-x-hidden rounded-b-none p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <header className="flex items-center gap-3">
           <button onClick={onClose} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-glass-border tap active:tap-active">
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -408,7 +368,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
         </header>
 
         {notice && (
-          <p role="status" className="mt-3 rounded-xl border border-glass-border px-3 py-2 text-[11px] text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-glass-border px-3 py-2 text-[11px] text-muted-foreground">
             {notice}
           </p>
         )}
@@ -460,10 +420,10 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             {session && <fieldset className="space-y-2 rounded-xl border border-glass-border p-3">
               <legend className="px-1 text-xs font-semibold">Secret hint details (optional)</legend>
               <p className="text-[11px] text-muted-foreground">Only shown to people who unlock a hint on a secret you sent anonymously. Leave blank to keep it hidden.</p>
-              <Field label="Major / Department" value={hintDraft.major} onChange={(v) => setHintDraft(d => ({ ...d, major: v }))} placeholder="Enter your major or department" />
-              <Field label="Zodiac sign" value={hintDraft.zodiac} onChange={(v) => setHintDraft(d => ({ ...d, zodiac: v }))} placeholder="Enter your zodiac sign" />
+              <Field label="Major / Department" value={hintDraft.major} onChange={(v) => setHintDraft(d => ({ ...d, major: v }))} placeholder="Computer Science" />
+              <Field label="Zodiac sign" value={hintDraft.zodiac} onChange={(v) => setHintDraft(d => ({ ...d, zodiac: v }))} placeholder="Leo" />
               <Field label="Instagram (shown masked, e.g. @r****a)" prefix="@" value={hintDraft.instagram} onChange={(v) => setHintDraft(d => ({ ...d, instagram: v }))} />
-              <Field label="Campus zone / city" value={hintDraft.campus_zone} onChange={(v) => setHintDraft(d => ({ ...d, campus_zone: v }))} placeholder="Enter your campus zone or city" />
+              <Field label="Campus zone / city" value={hintDraft.campus_zone} onChange={(v) => setHintDraft(d => ({ ...d, campus_zone: v }))} placeholder="North Campus" />
             </fieldset>}
             <button
               onClick={() => void saveProfile()}
@@ -482,7 +442,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   {state.profile.verified ? "Active" : "Review"}
                 </span>
               }
-              onClick={() => setAction("verify")}
+              onClick={() => setNotice("Verification requests open after your account is signed in and reviewed.")}
             />
             <Row
               icon={<Link2 className="h-4 w-4 text-violet" />}
@@ -504,18 +464,28 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
               label="Two-factor authentication"
               hint="Add a second step at sign-in"
               right={<span className="text-[10px] text-muted-foreground">Setup</span>}
-              onClick={() => setAction("mfa")}
+              onClick={() => setNotice("Two-factor setup requires a signed-in account.")}
             />
             <Row
               icon={<Smartphone className="h-4 w-4 text-cyan" />}
               label="Active sessions"
               hint="Devices currently signed in"
-              onClick={() => setAction("sessions")}
+              onClick={() => setNotice(isAuthenticated ? "This device is your current session." : "No account sessions — you're a guest on this device.")}
             />
             <Row
               icon={<KeyRound className="h-4 w-4 text-violet" />}
               label="Change password"
-              onClick={() => setAction("password")}
+              onClick={() => {
+                if (!session?.user.email) {
+                  setNotice("Add an email to your account to set a password.");
+                  return;
+                }
+                void supabase.auth
+                  .resetPasswordForEmail(session.user.email)
+                  .then(({ error }) =>
+                    setNotice(error ? "Could not send the reset link." : "Password reset link sent to your email."),
+                  );
+              }}
             />
           </Section>
 
@@ -528,7 +498,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             <Row
               icon={<Crown className="h-4 w-4 text-magenta" />}
               label="Manage VYZUN Prime"
-              hint={state.profile.prime ? "Prime active" : PRIME_PRICE_DESCRIPTION}
+              hint={state.profile.prime ? "Prime active" : "₹99 / month · ₹799 / year"}
               onClick={() => {
                 onClose();
                 onOpenPrime?.();
@@ -546,8 +516,8 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             <Row
               icon={<Sparkles className="h-4 w-4 text-violet" />}
               label="Creator eligibility & payout settings"
-              hint="Stripe / Bank transfer (ACH / Wire) and tax information"
-              onClick={() => setAction("payout")}
+              hint="Bank / UPI details and tax information"
+              onClick={() => setNotice("Payout details are collected securely once a payout provider is connected.")}
             />
           </Section>
 
@@ -587,6 +557,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   label="Searchable"
                   onChange={(v) => {
                     setSettings({ searchable: v });
+                    syncPrefs({ searchable: v });
                   }}
                 />
               }
@@ -600,6 +571,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   label="Read receipts"
                   onChange={(v) => {
                     setSettings({ readReceipts: v });
+                    syncPrefs({ read_receipts: v });
                   }}
                 />
               }
@@ -608,13 +580,26 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
               icon={<Ban className="h-4 w-4 text-destructive" />}
               label="Blocked & muted accounts"
               hint={`${s.blocked.length} blocked · ${s.muted.length} muted`}
-              onClick={() => setAction("blocked")}
+              onClick={() => setNotice("Block or mute someone from their profile or a chat to see them listed here.")}
             />
             <Row
               icon={<Download className="h-4 w-4 text-cyan" />}
               label={t("settings.downloadData")}
-              hint="Prepare a private account or device export"
-              onClick={() => setAction("export")}
+              hint="Export what this device holds"
+              onClick={() => {
+                try {
+                  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "vyzun-my-data.json";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setNotice("Your on-device data was exported.");
+                } catch {
+                  setNotice("Export is unavailable on this device.");
+                }
+              }}
             />
           </Section>
 
@@ -628,7 +613,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
               <button
                 onClick={() => {
                   update({ theme: "dark-neon" });
-                  syncPrefs({ theme: "dark-neon" }); toast.success("Dark Neon selected.");
+                  syncPrefs({ theme: "dark-neon" });
                 }}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-xl border border-glass-border py-2.5 text-sm tap active:tap-active",
@@ -640,7 +625,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
               <button
                 onClick={() => {
                   update({ theme: "light-glass" });
-                  syncPrefs({ theme: "light-glass" }); toast.success("Light Glass selected.");
+                  syncPrefs({ theme: "light-glass" });
                 }}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-xl border border-glass-border py-2.5 text-sm tap active:tap-active",
@@ -671,7 +656,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                     key={l.code}
                     onClick={() => {
                       update({ language: l.code });
-                      syncPrefs({ app_language: l.code }); toast.success(`${l.label} selected.`);
+                      syncPrefs({ app_language: l.code });
                     }}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-xl border border-glass-border px-3 py-2 text-sm tap active:tap-active",
@@ -697,6 +682,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   label="Autoplay on cellular"
                   onChange={(v) => {
                     setSettings({ reelAutoplayCellular: v });
+                    syncPrefs({ reel_autoplay: v });
                   }}
                 />
               }
@@ -710,6 +696,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   label="Data saver"
                   onChange={(v) => {
                     setSettings({ dataSaver: v });
+                    syncPrefs({ data_saver: v });
                   }}
                 />
               }
@@ -722,6 +709,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                     key={q}
                     onClick={() => {
                       setSettings({ videoQuality: q });
+                      syncPrefs({ video_quality: q });
                     }}
                     className={cn(
                       "truncate rounded-lg border border-glass-border py-1.5 text-[11px] capitalize tap active:tap-active",
@@ -752,6 +740,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   label="Reduce motion"
                   onChange={(v) => {
                     setSettings({ reducedMotion: v });
+                    syncPrefs({ reduced_motion: v });
                   }}
                 />
               }
@@ -784,6 +773,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                     label={label}
                     onChange={(v) => {
                       setPush({ [key]: v } as Partial<VyzunSettings["push"]>);
+                      syncPrefs({ push_enabled: Object.values({ ...s.push, [key]: v }).some(Boolean) });
                     }}
                   />
                 }
@@ -800,12 +790,12 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             <Row
               icon={<Sparkles className="h-4 w-4 text-magenta" />}
               label="Invite friends to VYZUN"
-              hint="Share your invite link"
+              hint={`vyzun.app/invite/${state.profile.username}`}
               onClick={async () => {
-                const link = inviteLink(window.location.origin, cloud?.username ?? state.profile.username);
+                const link = inviteLink(window.location.origin, state.profile.username);
                 try {
-                  if (navigator.share) { await navigator.share({ title: "Join me on VYZUN", text: "Beat my Aura on VYZUN", url: link }); toast.success("Invite shared."); }
-                  else { await navigator.clipboard.writeText(link); setNotice("Invite link copied."); toast.success("Invite link copied."); }
+                  if (navigator.share) await navigator.share({ title: "Join me on VYZUN", text: "Beat my Aura on VYZUN", url: link });
+                  else { await navigator.clipboard.writeText(link); setNotice("Invite link copied."); }
                 } catch (error) {
                   if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("Could not share. Try again.");
                 }
@@ -820,23 +810,23 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             <Row
               icon={<FileText className="h-4 w-4 text-violet" />}
               label={t("settings.report")}
-              onClick={() => setAction("report")}
+              onClick={() => setNotice("Tell us what happened from the report control on any post, chat or profile.")}
             />
             <Row
               icon={<ShieldCheck className="h-4 w-4 text-cyan" />}
               label={t("settings.guidelines")}
-              onClick={() => setPolicy("guidelines")}
+              onClick={() => setNotice("VYZUN removes harassment, doxxing and non-original content.")}
             />
             <Row
               icon={<FileText className="h-4 w-4 text-magenta" />}
               label={t("settings.privacyPolicy")}
               hint={SUPPORT_EMAIL}
-              onClick={() => setPolicy("privacy")}
+              onClick={() => { onClose(); void navigate({ to: "/privacy" }); }}
             />
             <Row
               icon={<FileText className="h-4 w-4 text-violet" />}
               label={t("settings.terms")}
-              onClick={() => setPolicy("terms")}
+              onClick={() => { onClose(); void navigate({ to: "/terms" }); }}
             />
             <Row
               icon={<Info className="h-4 w-4 text-muted-foreground" />}
@@ -848,7 +838,11 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
           {/* G. Account actions */}
           <div className="space-y-2 pt-1">
             <button
-              onClick={() => setAction("logout")}
+              onClick={() => {
+                void supabase.auth.signOut().then(() => {
+                  onClose();
+                });
+              }}
               disabled={!isAuthenticated}
               className={cn(
                 "flex w-full items-center justify-center gap-2 rounded-xl border border-glass-border py-2.5 text-sm tap active:tap-active",
@@ -858,7 +852,10 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
               <LogOut className="h-4 w-4" /> {isAuthenticated ? t("settings.logout") : t("settings.notSignedIn")}
             </button>
             <button
-              onClick={() => setAction("reset")}
+              onClick={() => {
+                reset();
+                onClose();
+              }}
               className="w-full rounded-xl border border-glass-border py-2.5 text-sm tap active:tap-active"
             >
               {t("settings.reset")}
@@ -877,11 +874,11 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             </p>
           </div>
         </div>
-      </SheetContent>
+      </div>
 
       {confirmDelete && (
-        <div role="dialog" aria-modal="true" aria-label="Delete account permanently" className="modal-backdrop fixed inset-0 z-[60] grid place-items-center p-5">
-          <div className="modal-surface w-full max-w-sm rounded-2xl p-5">
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-background/80 p-5">
+          <div className="glass-card w-full max-w-sm p-5">
             <h3 className="font-display text-base font-semibold">{t("settings.deleteTitle")}</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               {t("settings.deleteBody")}
@@ -903,12 +900,9 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
                   }
                   setDeleting(true);
                   try {
-                    const res = await removeAccount.mutateAsync(undefined);
+                    const res = await deleteMyAccount();
                     if (!res.ok) throw new Error("delete_failed");
-                    await cache.cancelQueries();
-                    cache.clear();
-                    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-                    toast.success("Account permanently deleted.");
+                    await supabase.auth.signOut().catch(() => undefined);
                     reset();
                     setConfirmDelete(false);
                     onClose();
@@ -927,9 +921,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
           </div>
         </div>
       )}
-    </Sheet>
-    {action && <SettingsActionSheet key={action} action={action} onClose={() => setAction(null)} onLogout={logout} onReset={resetDevice} />}
-    {policy && <PolicySheet kind={policy} onClose={() => setPolicy(null)} />}
+    </div>
     </>
   );
 }

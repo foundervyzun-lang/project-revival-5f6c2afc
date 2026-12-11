@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { formatUSD } from "@/lib/currency";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { X } from "lucide-react";
 import { getCreatorSummary } from "@/lib/vyzun-account.functions";
 import { useVyzunSession } from "@/hooks/use-vyzun-session";
 
@@ -22,28 +21,35 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { isAuthenticated, session } = useVyzunSession();
+  const { isAuthenticated } = useVyzunSession();
   const fetchSummary = useServerFn(getCreatorSummary);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["creator-summary", session?.user.id],
+    queryKey: ["creator-summary"],
     queryFn: () => fetchSummary(),
     enabled: open && isAuthenticated,
   });
 
   if (!open) return null;
 
-  const money = formatUSD;
+  const currency = data?.currency ?? "INR";
+  const money = (n: number) =>
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(n);
 
   const totals = data?.totals ?? { total: 0, thisMonth: 0, pending: 0, available: 0, paid: 0 };
 
   return (
-    <Sheet open={open} onOpenChange={value => { if (!value) onClose(); }}>
-      <SheetContent side="bottom" className="mx-auto max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-        <SheetTitle className="sr-only">Creator Dashboard</SheetTitle><SheetDescription className="sr-only">USD earnings and payout eligibility.</SheetDescription>
+    <div className="fixed inset-0 z-50 flex items-end bg-background/60">
+      <div className="glass-card max-h-[85vh] w-full overflow-y-auto rounded-b-none p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold">Creator Dashboard</h2>
-
+          <button onClick={onClose} aria-label="Close" className="tap active:tap-active">
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {!isAuthenticated && (
@@ -71,7 +77,7 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
                 {isLoading && isAuthenticated ? (
                   <span className="inline-block h-5 w-20 animate-pulse rounded bg-muted" />
                 ) : (
-                  isError || (isAuthenticated && !data) ? "—" : money(s.value)
+                  !isAuthenticated || isError || !data ? "—" : money(s.value)
                 )}
               </p>
               <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -79,7 +85,6 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
           ))}
         </div>
 
-        {!!data?.nonUsdCount && <p className="mt-3 text-xs text-muted-foreground">Historical non-USD earnings are excluded; they need verified currency conversion before appearing here.</p>}
         <h3 className="mt-5 text-sm font-semibold">Revenue sources</h3>
         <ul className="mt-2 space-y-2">
           {Object.entries(SOURCE_LABELS).map(([key, label]) => (
@@ -88,7 +93,7 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
               className="flex items-center justify-between rounded-xl border border-glass-border px-3 py-2 text-sm"
             >
               <span>{label}</span>
-              <span className="text-muted-foreground">{isError || (isAuthenticated && !data) ? "—" : money(data?.bySource?.[key] ?? 0)}</span>
+              <span className="text-muted-foreground">{data && !isError ? money(data.bySource?.[key] ?? 0) : "—"}</span>
             </li>
           ))}
         </ul>
@@ -102,7 +107,11 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
                 className="flex items-center justify-between rounded-xl border border-glass-border px-3 py-2 text-sm"
               >
                 <span>
-                  {money(Number(p.amount))}
+                  {new Intl.NumberFormat(undefined, {
+                    style: "currency",
+                    currency: p.currency,
+                    maximumFractionDigits: 0,
+                  }).format(Number(p.amount))}
                 </span>
                 <span className="text-xs uppercase tracking-wide text-muted-foreground">{p.state}</span>
               </li>
@@ -123,7 +132,7 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
           </p>
           <p className="mt-2">
             Withdrawals open once you meet the configured eligibility rules and payout threshold, and
-            a compliant payout provider: Stripe / Bank transfer (ACH / Wire) and tax information are configured for your country. Earnings
+            a compliant payout provider (UPI / bank transfer) is connected for your country. Earnings
             stay pending until fraud checks complete. VYZUN never guarantees creator income.
           </p>
           <button
@@ -133,7 +142,7 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
             Withdraw earnings
           </button>
         </div>
-      </SheetContent>
-    </Sheet>
+      </div>
+    </div>
   );
 }

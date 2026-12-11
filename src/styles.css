@@ -132,7 +132,7 @@
 }
 
 .theme-light {
-  /* Light Glass: clean frosted-white canvas, no ambient colour wash. */
+  /* Light Glass keeps the obsidian canvas, but lifts its frosted surfaces. */
   --background: oklch(0.135 0.04 282);
   --foreground: oklch(0.99 0.006 280);
   --card: oklch(0.28 0.035 280);
@@ -152,10 +152,9 @@
   --ring: oklch(0.7 0.18 298);
   --glass: oklch(0.99 0.01 280 / 12%);
   --glass-border: oklch(0.91 0.055 290 / 36%);
-  /* Frosted-white page plane: soft off-white with a crisp white top light. */
-  --app-background:
-    radial-gradient(ellipse 110% 55% at 50% 0%, #FFFFFF, transparent 72%),
-    linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 45%, #F8FAFC 100%);
+  --ambient-cyan: color-mix(in oklab, var(--vz-cyan) 13%, transparent);
+  --ambient-violet: color-mix(in oklab, var(--vz-violet) 21%, transparent);
+  --ambient-pink: color-mix(in oklab, var(--vz-magenta) 15%, transparent);
   --glow-neon: 0 0 0 1px var(--glass-border), 0 18px 44px -18px color-mix(in oklab, var(--vz-violet) 58%, transparent);
 }
 
@@ -935,32 +934,4 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
 @utility vz-no-select {
   user-select: none;
   -webkit-touch-callout: none;
-}
-
-/* Opaque modal planes: frosted highlights never reveal underlying page text. */
-:root {
-  --modal-background: #100b1d;
-  --modal-backdrop: #08060f;
-  --modal-highlight: linear-gradient(145deg, #1b122d, #100b1d 60%, #130c22);
-}
-.modal-surface,
-.fixed.inset-0 > .glass-card,
-.fixed.inset-0 > div > .glass-card {
-  background-color: var(--modal-background) !important;
-  background-image: var(--modal-highlight) !important;
-  backdrop-filter: none;
-  opacity: 1;
-}
-.modal-backdrop,
-.fixed.inset-0:has(> .glass-card) {
-  background: var(--modal-backdrop) !important;
-}
-[role="dialog"].aura-overlay { background: var(--modal-backdrop); }
-[data-vyzun-reduced-motion="true"] *,
-[data-vyzun-reduced-motion="true"] *::before,
-[data-vyzun-reduced-motion="true"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
 }
