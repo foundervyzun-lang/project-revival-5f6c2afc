@@ -132,7 +132,7 @@
 }
 
 .theme-light {
-  /* Light Glass keeps the obsidian canvas, but lifts its frosted surfaces. */
+  /* Light Glass lifts the page to a clean frosted-white canvas; surfaces stay as before. */
   --background: oklch(0.135 0.04 282);
   --foreground: oklch(0.99 0.006 280);
   --card: oklch(0.28 0.035 280);
@@ -152,9 +152,8 @@
   --ring: oklch(0.7 0.18 298);
   --glass: oklch(0.99 0.01 280 / 12%);
   --glass-border: oklch(0.91 0.055 290 / 36%);
-  --ambient-cyan: color-mix(in oklab, var(--vz-cyan) 13%, transparent);
-  --ambient-violet: color-mix(in oklab, var(--vz-violet) 21%, transparent);
-  --ambient-pink: color-mix(in oklab, var(--vz-magenta) 15%, transparent);
+  /* Frosted-white page plane (#FFFFFF → #F8FAFC) shared by body, headers, navigation and backdrops. */
+  --app-background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   --glow-neon: 0 0 0 1px var(--glass-border), 0 18px 44px -18px color-mix(in oklab, var(--vz-violet) 58%, transparent);
 }
 
