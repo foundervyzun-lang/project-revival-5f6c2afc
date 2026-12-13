@@ -312,7 +312,7 @@ export const ReelSlide = memo(function ReelSlide({ reel, liked, likeCount, comme
         : <SafetyMenu userId={reel.creator_id} username={reel.creator?.username} reelId={reel.id} triggerClassName="rv-audio absolute right-3 top-[calc(max(10px,env(safe-area-inset-top))+102px)] z-10 h-9 w-9 rounded-full border-0" />}
 
       <svg width="0" height="0" className="absolute" aria-hidden><defs><linearGradient id="vz-brand-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style={{ stopColor: "var(--vz-brand-cyan)" }} /><stop offset="50%" style={{ stopColor: "var(--vz-brand-purple)" }} /><stop offset="100%" style={{ stopColor: "var(--vz-brand-pink)" }} /></linearGradient></defs></svg>
-      <aside className="absolute bottom-16 right-2 z-20 flex flex-col items-center gap-2" aria-label="Reel actions">
+      <aside className="absolute bottom-24 right-2 z-20 flex flex-col items-center gap-2" aria-label="Reel actions">
         <div className="flex flex-col items-center gap-0.5">
           <button className={cn("rv-pill", bloom["like"] && "vz-pop")} aria-label="Like" aria-pressed={liked} key={`like-${bloom["like"] ?? 0}`} onClick={() => { pop("like"); onLike(); }}><Heart /></button>
           <span className="rv-pill-count">{likeCount}</span>
@@ -332,7 +332,7 @@ export const ReelSlide = memo(function ReelSlide({ reel, liked, likeCount, comme
         {!isOwn && <button className={cn("rv-pill", bloom["battle"] && "vz-pop")} aria-label="Aura Battle" key={`battle-${bloom["battle"] ?? 0}`} onClick={() => { pop("battle"); onBattle(); }}><Swords /></button>}
       </aside>
 
-      <div className="absolute inset-x-0 bottom-16 z-10 space-y-2 pl-4 pr-16">
+      <div className="absolute inset-x-0 bottom-24 z-10 space-y-2 pl-4 pr-16">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link to="/profile" search={{ u: reel.creator?.username }} onPointerDown={() => prefetchProfile(queryClient, reel.creator?.username)} aria-label={`Open @${reel.creator?.username ?? "creator"}'s profile`} className="rv-avatar h-11 w-11 shrink-0 active:scale-95">
             <Avatar className="rv-avatar-inner">
