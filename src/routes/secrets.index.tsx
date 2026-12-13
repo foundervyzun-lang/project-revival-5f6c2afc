@@ -284,7 +284,7 @@ function SecretsPage() {
                 placeholder="Share a secret, confession or vibe…"
                 onFocus={() => setCreating(true)}
                 aria-label="New Vibe Feed post"
-                className="w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                className="block w-full resize-none bg-transparent px-4 py-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
               />
 
               {image && (
