@@ -38,15 +38,13 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 onPointerDown={() => onTabPointerDown(to)}
                 className={cn(
-                  "flex flex-col items-center gap-1 pb-2 pt-2.5 text-[12px] tap active:tap-active",
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 pb-1 pt-1.5 text-[10px] leading-tight tap active:tap-active",
                   active ? "text-foreground" : "text-foreground/85",
                 )}
               >
-                <span className={cn("flex h-10 w-14 items-center justify-center rounded-2xl transition-shadow", active && "nav-active-tile")}>
-                  <Icon className={cn("h-6 w-6", active && "drop-shadow-[0_0_6px_var(--color-magenta)]")} strokeWidth={2.2} />
-                </span>
+                <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_5px_var(--color-magenta)]")} strokeWidth={2} />
                 <span className="font-bold uppercase tracking-wide">{t(label)}</span>
-                <span aria-hidden className={cn("nav-underline w-10", !active && "invisible")} />
+                <span aria-hidden className={cn("nav-underline w-6", !active && "invisible")} />
               </Link>
             </li>
           );
