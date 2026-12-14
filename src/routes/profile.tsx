@@ -230,7 +230,7 @@ function ProfilePage() {
                 role="listitem"
                 aria-label={`${name} · ${price}`}
                 onClick={() => setPaid({ title: name, price, description: `Send a ${name} digital gift to an eligible creator. No physical item. Gifts appear only after verified payment.` })}
-                className="trophy-tile flex h-20 overflow-hidden min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-1.5 text-center tap active:tap-active"
+                className="trophy-tile flex h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-1.5 text-center tap active:tap-active"
               >
                 <Icon className="h-7 w-7" strokeWidth={2} />
                 <span className="w-full truncate text-xs font-medium">{name}</span>

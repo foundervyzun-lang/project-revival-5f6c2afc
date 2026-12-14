@@ -28,7 +28,7 @@ function Gauge({ value, label, color }: { value: number; label: string; color: s
   return (
     <div className="aura-glass flex flex-col items-center gap-[1.6cqw] rounded-[4cqw] px-[1cqw] py-[2.6cqw]">
       <div className="relative h-[13.5cqw] w-[13.5cqw]">
-        <svg viewBox="0 0 44 44" className="h-full w-full -rotate-90">
+        <svg viewBox="0 0 44 44" className="h-full w-full -rotate-90" style={{ filter: `drop-shadow(0 0 4px ${color})` }}>
           <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="4.5" />
           <circle cx="22" cy="22" r={r} fill="none" stroke={color} strokeWidth="4.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} />
         </svg>
@@ -130,7 +130,7 @@ export const AuraCardView = forwardRef<HTMLElement, Props>(function AuraCardView
                       {card.photo ? (
                         <img src={card.photo} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <div className="grid h-full w-full place-items-center"><ScanFace strokeWidth={1.6} className="h-[15cqw] w-[15cqw] text-cyan" /></div>
+                        <div className="grid h-full w-full place-items-center"><ScanFace strokeWidth={1.6} className="h-[15cqw] w-[15cqw] text-cyan drop-shadow-[0_0_8px_var(--color-cyan)]" /></div>
                       )}
                       <div aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-b from-violet/10 via-transparent to-magenta/20 mix-blend-screen" />
                     </div>

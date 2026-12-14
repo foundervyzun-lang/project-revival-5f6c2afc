@@ -16,7 +16,7 @@ export function DailyAuraBanner({ streak, prompt, fresh, onOpen }: { streak: num
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 font-display text-sm leading-tight font-bold">
           {t("banner.title")}
-          {fresh && <span className="h-2 w-2 rounded-full bg-magenta" aria-label="New today" />}
+          {fresh && <span className="h-2 w-2 rounded-full bg-magenta shadow-[0_0_8px_var(--color-magenta)]" aria-label="New today" />}
         </span>
         <span className="block truncate text-xs leading-tight text-muted-foreground">
           {fresh ? MORNING_RITUAL_TEXT : `🔥 ${streak} · ${prompt}`}
