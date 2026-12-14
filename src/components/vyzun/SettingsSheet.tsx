@@ -516,7 +516,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
             <Row
               icon={<Sparkles className="h-4 w-4 text-violet" />}
               label="Creator eligibility & payout settings"
-              hint="Bank / UPI details and tax information"
+              hint="Bank account (ACH / Wire) or connected payout account and tax info"
               onClick={() => setNotice("Payout details are collected securely once a payout provider is connected.")}
             />
           </Section>

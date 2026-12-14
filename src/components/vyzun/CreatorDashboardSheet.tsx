@@ -124,7 +124,7 @@ export function CreatorDashboardSheet({ open, onClose }: { open: boolean; onClos
           </p>
           <p className="mt-2">
             Withdrawals open once you meet the configured eligibility rules and payout threshold, and
-            a compliant payout provider (UPI / bank transfer) is connected for your country. Earnings
+            a compliant payout provider (ACH / bank transfer or connected payout account) is connected for your country. Earnings
             stay pending until fraud checks complete. VYZUN never guarantees creator income.
           </p>
           <button
