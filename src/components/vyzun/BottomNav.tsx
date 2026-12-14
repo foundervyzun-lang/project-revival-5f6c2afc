@@ -43,7 +43,7 @@ export function BottomNav() {
                 )}
               >
                 <span className={cn("flex h-10 w-14 items-center justify-center rounded-2xl transition-shadow", active && "nav-active-tile")}>
-                  <Icon className={cn("h-6 w-6", active && "drop-shadow-[0_0_6px_var(--color-magenta)]")} strokeWidth={2.2} />
+                  <Icon className="h-6 w-6" strokeWidth={2.2} />
                 </span>
                 <span className="font-bold uppercase tracking-wide">{t(label)}</span>
               </Link>
