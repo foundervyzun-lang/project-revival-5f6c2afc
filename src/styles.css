@@ -748,7 +748,6 @@
 /* 60fps GPU-composited bottom navigation (zero backdrop-filter blur) */
 .nav-glass { border-radius: 0; background-color: var(--background); background-image: var(--app-background); background-size: 100vw 100dvh; background-attachment: fixed; border: 0; box-shadow: none; }
 .nav-active-tile { border: 2px solid transparent; background: linear-gradient(var(--surface-glass), var(--surface-glass)) padding-box, var(--rv-ring) border-box; box-shadow: var(--surface-glow), 0 0 18px -8px var(--rv-cyan); }
-.nav-underline { height: 3px; border-radius: 9999px; background: var(--rv-line); box-shadow: 0 0 8px var(--rv-magenta); }
 
 @media (prefers-reduced-motion: reduce) { .rv-beams, .rv-marquee, .rv-eq span { animation: none; } }
 
