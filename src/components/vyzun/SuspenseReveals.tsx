@@ -18,7 +18,7 @@ function Revealed({ tier, data }: { tier: number; data: HintData }) {
   const none = <span className="text-muted-foreground">Sender hasn't added this yet</span>;
   if (tier === 1) return <span className="block">🎓 {data.major ?? none} · ✨ {data.zodiac ?? none}</span>;
   if (tier === 2) return <span className="block">👥 {data.mutual_count ?? 0} mutual friend{data.mutual_count === 1 ? "" : "s"}{data.mutual_names?.length ? ` · ${data.mutual_names.map(n => `@${n}`).join(", ")}` : ""} · 📸 {data.instagram ?? none}</span>;
-  return <span className="flex items-center gap-2">{data.avatar_url ? <img src={data.avatar_url} alt="Sender's profile photo" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : null}<span>📍 {data.zone ?? none}</span></span>;
+  return <span className="flex items-center gap-2">{data.avatar_url ? <img src={data.avatar_url} alt="Sender's profile photo" className="h-10 w-10 shrink-0 rounded-[30%] object-cover" /> : null}<span>📍 {data.zone ?? none}</span></span>;
 }
 
 function useSponsor() {

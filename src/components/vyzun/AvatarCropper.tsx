@@ -135,7 +135,7 @@ export function AvatarCropper({ file, onCancel, onSave }: { file: File; onCancel
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           style={{ width: FRAME, height: FRAME }}
-          className="relative flex cursor-grab touch-none select-none items-center justify-center overflow-hidden rounded-full border-2 border-cyan bg-muted active:cursor-grabbing"
+          className="relative flex cursor-grab touch-none select-none items-center justify-center overflow-hidden rounded-[30%] border-2 border-cyan bg-muted active:cursor-grabbing"
         >
           <img
             src={url ?? undefined}

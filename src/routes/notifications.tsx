@@ -76,8 +76,8 @@ function NoteRow({ n, actor, when }: { n: N; actor: Actor | undefined; when: str
     <>
       <span className="relative shrink-0">
         <span className="vz-dp-ring block">{username || n.category !== "secret"
-          ? <ChatAvatar username={username ?? "vyzun"} avatarUrl={actor?.avatar_url ?? null} className="h-11 w-11 rounded-full border-2 border-background" />
-          : <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-background bg-background"><Ghost className="h-5 w-5" /></span>}</span>
+          ? <ChatAvatar username={username ?? "vyzun"} avatarUrl={actor?.avatar_url ?? null} className="h-11 w-11 border-2 border-background" />
+          : <span className="grid h-11 w-11 place-items-center rounded-[30%] border-2 border-background bg-background"><Ghost className="h-5 w-5" /></span>}</span>
         <span className="bg-gradient-brand absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-background text-primary-foreground"><Badge className="h-2.5 w-2.5" /></span>
       </span>
       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{n.title}</span>{n.body && <span className="block text-xs text-muted-foreground">{n.body}</span>}<span className="mt-0.5 block text-[11px] text-muted-foreground">{when}</span></span>

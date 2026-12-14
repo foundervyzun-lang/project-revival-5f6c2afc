@@ -112,7 +112,7 @@ export function SendSecretPanel({ username, initialTo = "" }: { username: string
               {people.data?.map(p => (
                 <li key={p.id} role="option" aria-selected={false}>
                   <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setTo(p.username); setPickerOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-muted">
-                    <ChatAvatar username={p.username} avatarUrl={p.avatar_url} className="h-9 w-9 rounded-full text-sm" />
+                    <ChatAvatar username={p.username} avatarUrl={p.avatar_url} className="h-9 w-9 text-sm" />
                     <span className="min-w-0"><span className="block truncate text-sm font-semibold">{p.display_name || p.username}</span><span className="block truncate text-xs text-muted-foreground">@{p.username}</span></span>
                   </button>
                 </li>

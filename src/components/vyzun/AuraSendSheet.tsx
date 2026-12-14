@@ -27,7 +27,7 @@ export function AuraSendSheet({ open, userId, aura, onClose, onSent }: { open: b
         {!userId && <p className="text-sm text-muted-foreground">Sign in to send to friends.</p>}
         {userId && friends.isSuccess && !friends.data.length && <p className="text-sm text-muted-foreground">Vibe With people to send them challenges.</p>}
         {friends.data?.map(f => <button key={f.id} onClick={() => void send(f)} aria-label={`Send to @${f.username}`} className="flex w-16 shrink-0 flex-col items-center gap-1">
-          <span className="relative"><ChatAvatar username={f.username} avatarUrl={f.avatar_url} className="h-14 w-14 rounded-full" />{sent[f.id] === "sent" && <span className="bg-gradient-brand absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full text-primary-foreground"><Check className="h-3 w-3" /></span>}</span>
+          <span className="relative"><ChatAvatar username={f.username} avatarUrl={f.avatar_url} className="h-14 w-14" />{sent[f.id] === "sent" && <span className="bg-gradient-brand absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full text-primary-foreground"><Check className="h-3 w-3" /></span>}</span>
           <span className="w-full truncate text-center text-[11px]">{sent[f.id] === "sending" ? "Sending…" : sent[f.id] === "sent" ? "Sent" : f.display_name || f.username}</span>
         </button>)}
       </div></div>

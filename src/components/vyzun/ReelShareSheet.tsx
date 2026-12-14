@@ -99,7 +99,7 @@ export function ReelShareSheet({ reelId, open, link, userId, canSave, saving, on
             {userId && friends.isSuccess && friends.data.length === 0 && <p className="text-sm text-muted-foreground">Vibe With people to share with them in one tap.</p>}
             {friends.data?.map(f => (
               <button key={f.id} onClick={() => void sendTo(f)} className="flex w-16 shrink-0 flex-col items-center gap-1 tap active:tap-active" aria-label={`Send to @${f.username}`}>
-                <span className="vz-avatar-ring relative"><ChatAvatar username={f.username} avatarUrl={f.avatar_url} className="h-14 w-14 rounded-full border-0" />
+                <span className="vz-avatar-ring relative"><ChatAvatar username={f.username} avatarUrl={f.avatar_url} className="h-14 w-14 border-0" />
                   {sent[f.id] === "sent" && <span className="bg-gradient-brand absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full text-primary-foreground"><Check className="h-3 w-3" /></span>}</span>
                 <span className="w-full truncate text-center text-[11px]">{sent[f.id] === "sending" ? "Sending…" : sent[f.id] === "sent" ? "Sent" : f.display_name || f.username}</span>
               </button>

@@ -860,7 +860,7 @@
 /* Share sheet circles */
 .vz-share-circle { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 9999px; background: var(--gradient-brand); color: oklch(1 0 0); box-shadow: var(--glow-brand); }
 .vz-share-circle:active { transform: scale(0.92); }
-.vz-avatar-ring { padding: 2px; border-radius: 9999px; background: var(--gradient-brand); }
+.vz-avatar-ring { padding: 2px; border-radius: 32%; background: var(--gradient-brand); }
 
 /* Chat bubbles */
 .vz-bubble-out { background: linear-gradient(125deg, color-mix(in oklab, var(--vz-cyan) 12%, var(--surface-glass)), color-mix(in oklab, var(--vz-violet) 22%, var(--surface-glass))); color: var(--foreground); border: 1px solid var(--surface-edge); box-shadow: var(--surface-glow); }
@@ -906,7 +906,7 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
 .vz-msg-bubble { -webkit-touch-callout: none; user-select: none; }
 .vz-msg-flash { animation: vz-bloom 260ms cubic-bezier(.34,1.56,.64,1); }
 
-.vz-dp-ring { padding: 2px; border-radius: 9999px; background: var(--gradient-brand); }
+.vz-dp-ring { padding: 2px; border-radius: 32%; background: var(--gradient-brand); }
 .vz-crop-host .reactEasyCrop_Container { background: var(--background); }
 .vz-crop-host .reactEasyCrop_CropArea { border: 2px solid var(--cyan); color: color-mix(in oklab, var(--background) 78%, transparent); box-shadow: 0 0 0 9999px color-mix(in oklab, var(--background) 78%, transparent); }
 .vz-crop-host .reactEasyCrop_Image { will-change: transform; }
