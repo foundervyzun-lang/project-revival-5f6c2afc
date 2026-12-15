@@ -9,7 +9,7 @@ import { CampusRadar } from "@/components/vyzun/CampusRadar";
 import { PaidActionSheet, type PaidAction } from "@/components/vyzun/PaidActionSheet";
 import { SendSecretPanel } from "@/components/vyzun/SendSecretPanel";
 import { SuspenseReveals } from "@/components/vyzun/SuspenseReveals";
-import { MessageSafetyMenu } from "@/components/vyzun/MessageSafetyMenu";
+import { FeedPostMenu } from "@/components/vyzun/FeedPostMenu";
 import { useVyzunSession } from "@/hooks/use-vyzun-session";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -20,14 +20,16 @@ import { sanitizeText, validateImageFile, validateVideoFile, validateUploadPath 
 import { isHttpMediaUrl, REEL_MEDIA_BUCKET, POST_MEDIA_BUCKET, resolvePermanentMediaUrl } from "@/lib/reel-feed";
 import { invalidateLocalCache } from "@/lib/local-cache";
 import { Button } from "@/components/ui/button";
-import { useVibeFeed, vibeFeedKey, type VibePage } from "@/lib/vibe-feed";
+import { fetchVibePost, sharedVibePostKey, useVibeFeed, vibeFeedKey, type VibePage } from "@/lib/vibe-feed";
+import { isRealPostId } from "@/lib/feed-post-actions";
 import { shouldPrefetchFeed, videoWindow } from "@/lib/feed-pagination";
 import { uploadWithProgress } from "@/lib/upload";
 import { PostVideo } from "@/components/vyzun/PostVideo";
 import { readableVideoDuration } from "@/lib/video-compatibility";
 
 export const Route = createFileRoute("/secrets/")({
-  validateSearch: (search: Record<string, unknown>): { to?: string; tab?: "inbox" | "feed" | "map" } => ({
+  validateSearch: (search: Record<string, unknown>): { to?: string; tab?: "inbox" | "feed" | "map"; post?: string } => ({
+    ...(typeof search['post'] === "string" && isRealPostId(search['post']) ? { post: search['post'] } : {}),
     ...(typeof search['to'] === "string" ? { to: search['to'].replace(/^@/, "").slice(0, 30) } : {}),
     ...(search['tab'] === "inbox" || search['tab'] === "feed" || search['tab'] === "map" ? { tab: search['tab'] } : {}),
   }),
@@ -52,7 +54,7 @@ export const Route = createFileRoute("/secrets/")({
 
 function SecretsPage() {
   const { state, update } = useVyzun();
-  const { to, tab: initialTab } = Route.useSearch();
+  const { to, tab: initialTab, post: sharedPostId } = Route.useSearch();
   const { session } = useVyzunSession();
   const queryClient = useQueryClient();
   const moderation = useServerFn(moderateMessage);
@@ -185,6 +187,8 @@ function SecretsPage() {
       createdAt: Date.now(),
       reactions: { vibe: 0, curious: 0, savage: 0, lol: 0 },
       mine: null as ReactionKey | null,
+      saved: false,
+      own: true,
     };
     invalidateLocalCache("vibe-feed");
     void queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
@@ -197,7 +201,11 @@ function SecretsPage() {
     if (fileRef.current) fileRef.current.value = "";
   }
 
-  const mergedFeed = vibeFeedQuery.data?.pages.flatMap(page => page.items) ?? [];
+  // A post opened from a shared link is shown first, once, above the regular feed.
+  const sharedPost = useQuery({ queryKey: sharedVibePostKey(sharedPostId ?? "", session?.user.id), enabled: !!sharedPostId, staleTime: 60_000, queryFn: () => fetchVibePost(sharedPostId ?? "", session?.user.id) });
+  const pagedFeed = vibeFeedQuery.data?.pages.flatMap(page => page.items) ?? [];
+  const shared = sharedPostId ? sharedPost.data ?? null : null;
+  const mergedFeed = shared ? [shared, ...pagedFeed.filter(post => post.id !== shared.id)] : pagedFeed;
   useEffect(() => {
     if (tab !== "feed") return;
     const observer = new IntersectionObserver(entries => {
@@ -343,13 +351,14 @@ function SecretsPage() {
 
             <div ref={feedRoot} className="mt-4 space-y-3">
               {vibeFeedQuery.isLoading && <p role="status">Loading posts…</p>}
+              {sharedPostId && sharedPost.isSuccess && !sharedPost.data && <p role="status" className="text-sm text-muted-foreground">The shared post is no longer available.</p>}
               {vibeFeedQuery.isError && <Button onClick={() => void vibeFeedQuery.refetch()}>Retry loading posts</Button>}
               {mergedFeed.map((p, index) => (<Fragment key={p.id}>
                 {index > 0 && index % SPONSOR_EVERY === 0 && sponsors.data?.length ? <SponsoredVibe vibe={sponsors.data[(index / SPONSOR_EVERY - 1) % sponsors.data.length]!} /> : null}
                 <article data-feed-index={index} className="vibe-feed-item glass-card p-4">
-                  <div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">
-                    {p.anonymous ? "Anonymous" : `@${p.author}`}
-                  </p>{p.anonymous && <MessageSafetyMenu id={p.id} kind="feed" onBlocked={() => update(s => ({ feed: s.feed.filter(x => x.id !== p.id) }))} />}</div>
+                  <div className="flex min-w-0 items-center justify-between gap-2"><p className="min-w-0 truncate text-xs text-muted-foreground">
+                    {p.anonymous ? "Anonymous" : `@${p.author}`}{p.id === shared?.id && " · Shared post"}
+                  </p><FeedPostMenu post={p} /></div>
                   {p.body && <p className="mt-1.5 text-sm">{p.body}</p>}
                   {p.image && (
                     <img

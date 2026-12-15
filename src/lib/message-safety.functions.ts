@@ -49,12 +49,12 @@ export const sendModeratedSecret = createServerFn({ method: "POST" }).middleware
   });
 
 export const reportReceivedMessage = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), kind: z.enum(["secret", "feed"]) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), kind: z.enum(["secret", "feed"]), reason: z.enum(["spam", "harassment", "hate", "sexual", "violence", "self_harm", "impersonation", "underage", "other"]).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const table = data.kind === "secret" ? "secret_messages" : "vibe_feed";
     const { data: message } = await context.supabase.from(table).select("id").eq("id", data.id).maybeSingle();
     if (!message) throw new Error("This message is unavailable for reporting.");
-    const { error } = await context.supabase.from("reports").insert({ reporter_id: context.userId, target_kind: data.kind === "secret" ? "secret_message" : "vibe_feed", target_id: data.id, reason: "bullying_or_hate" });
+    const { error } = await context.supabase.from("reports").insert({ reporter_id: context.userId, target_kind: data.kind === "secret" ? "secret_message" : "vibe_feed", target_id: data.id, reason: data.reason ?? "bullying_or_hate" });
     if (error) throw new Error(safetyErrorMessage(error) ?? "Report could not be submitted. Please try again.");
     return { ok: true };
   });
